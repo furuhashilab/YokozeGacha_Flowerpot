@@ -1,0 +1,5 @@
+# Blender のバックアップ
+*.blend1
+# 国土地理院の標高タイル（スクリプトが取得し直せる）
+dem_cache/
+__pycache__/

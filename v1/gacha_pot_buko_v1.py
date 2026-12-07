@@ -1,0 +1,678 @@
+# =====================================================================
+# 育てるガチャ 植木鉢「武甲山」v1 — 3Dプリント用モデル生成スクリプト（一色）
+#
+# 実行（このフォルダで）:
+#   blender -b --python gacha_pot_buko_v1.py                 # 出力先 = このファイルと同じフォルダ
+#   blender -b --python gacha_pot_buko_v1.py -- <出力フォルダ>
+#
+# 出力: gacha_pot_buko_v1.blend / .stl / .3mf / previews/*.png / check_report.json
+# 単位: mm（STL・3MF とも mm）
+#
+# 形のしくみ（最初の案 E がベース）:
+#   - 山すそ（鉢の本体）: 6段の段々。正面（北, -Y）は切り立った壁と段、背面はなだらか
+#   - 正面の壁に「BUKO」を刻む（深さ 1mm。溝は奥ほど下げてあり、サポートなしで刷れる）
+#   - 植える穴: 本体の中の円柱。底に水抜き穴＋十字の溝（底は平らのまま排水）
+#   - 山頂部: 縁より上の後ろ半分。上側は武甲山の実際の稜線で切り取り、
+#             穴側は上に行くほど奥へ下がる円弧状のベンチ（石灰石採掘の段）
+#   - 稜線: 国土地理院 DEM10B から、横瀬駅付近（山頂の北 約3.9km）から見た形を計算
+#           （buko_silhouette.py → buko_profile_raw.json → 下の BUKO_SIL）。
+#           横幅に対する高さは本物の比率 SIL_ASPECT に PEAK_EXAG 倍の強調をかける
+# =====================================================================
+import bpy, bmesh, math, os, sys, json
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+# ===================== 寸法パラメータ（mm） =====================
+# --- カプセル ---
+CAPSULE_OUTER_D = 75.0      # カプセル外径（固定）
+CAPSULE_INNER_D = 70.0      # カプセル内径【要実測・仮】
+CAPSULE_INNER_H = 70.0      # カプセル内高【要実測・仮】
+CAPSULE_CLEARANCE_MIN = 1.0 # これ以上すき間があれば合格
+
+# --- 土 ---
+SOIL_EXPANSION = 3.0        # 圧縮土の膨張倍率（体積）。実測 2〜3倍 の上限側
+
+# --- 山すそ（本体） ---
+BASE_A = 27.0               # 山すそ楕円の半径 東西(X)
+BASE_B = 25.0               # 山すそ楕円の半径 南北(Y)
+BASE_YC = 1.5               # 楕円の中心を後ろ(+Y)へずらす量（山頂部の厚み用）
+TIERS = 6                   # 段の数
+TIER_H = 5.0                # 1段の高さ → 縁の高さ RIM_H = TIERS * TIER_H
+FRONT_LEAN, BACK_LEAN = 0.15, 0.8   # 1段の中で壁が内側へ傾く量（正面は切り立つ）
+FRONT_BENCH, BACK_BENCH = 0.45, 0.15  # 段の奥行き
+
+# --- 植える穴 ---
+HOLE_R = 16.3               # 穴の半径
+HOLE_Y = -1.5               # 穴の中心（正面寄り）
+FLOOR = 3.2                 # 底の厚さ
+
+# --- 山頂部 ---
+PEAK_EXAG = 2.2             # 稜線の高さの強調倍率（横幅に対して。1.0 = 横瀬から見たままの比率）
+PEAK_H = None               # 下で SIL_ASPECT から計算
+PEAK_HALF_W = 21.0          # 稜線の横幅の半分
+PEAK_MIN_H = 1.6            # 稜線の両端の最低の高さ（薄い刃先を作らない）
+PEAK_BACK_SLOPE = 0.05      # 山頂部の背面の傾き（高さ1mmあたり内側へ）
+PEAK_FRONT_Y = HOLE_Y + 1.0 # 山頂部の正面の切り口（これより手前は縁の高さで平ら）
+QUARRY_BENCH_D = 0.5        # 採掘ベンチの奥行き
+QUARRY_BENCH_H = 3.5        # 採掘ベンチの高さ
+QUARRY_FIRST = 0.6          # 一番下のベンチと穴のふちの間
+
+
+# --- 文字（正面に刻む） ---
+TEXT = "BUKO"
+TEXT_SIZE = 9.0             # 文字の大きさ（フォントの大きさ。大文字の高さは約0.7倍）
+TEXT_Z = 11.0               # 文字の中心の高さ
+TEXT_DEPTH = 1.0            # 刻む深さ
+TEXT_SLANT = 1.3            # 文字の溝を奥ほど下げる傾き（溝の天井が水平から52°→サポート不要）
+
+# --- 排水 ---
+DRAIN_R = 2.5               # 水抜き穴の半径
+GROOVE_W = 3.0              # 底の十字溝の幅
+GROOVE_D = 1.4              # 底の十字溝の深さ（ブリッジ）
+
+# --- 印刷チェック ---
+WALL_MIN = 1.5              # 最低の壁厚
+OVERHANG_MAX = 45.0         # 許容オーバーハング角（垂直から）
+PLA_DENSITY = 1.24          # g/cm3（重さの目安）
+
+# --- メッシュ ---
+SEG = 192
+MAXLEN = 0.8
+
+# 武甲山の稜線：国土地理院 DEM10B から、横瀬駅付近（山頂の北 約3.9km）から見た形（buko_silhouette.py）
+# x: -1=左(東) 〜 1=右(西)。方位 -21.2°〜27.0°、仰角 5.46° より上。高さ 0〜1
+SIL_ASPECT = 0.1931         # 本物の 高さ÷横幅（強調なし）
+BUKO_SIL = [
+    (-1.000, 0.000), (-0.967, 0.059), (-0.933, 0.117), (-0.900, 0.173), (-0.867, 0.228), (-0.833, 0.281),
+    (-0.800, 0.337), (-0.767, 0.402), (-0.733, 0.475), (-0.700, 0.545), (-0.667, 0.602), (-0.633, 0.640),
+    (-0.600, 0.665), (-0.567, 0.686), (-0.533, 0.704), (-0.500, 0.715), (-0.467, 0.721), (-0.433, 0.733),
+    (-0.400, 0.757), (-0.367, 0.790), (-0.333, 0.823), (-0.300, 0.847), (-0.267, 0.864), (-0.233, 0.885),
+    (-0.200, 0.915), (-0.167, 0.948), (-0.133, 0.970), (-0.100, 0.970), (-0.067, 0.952), (-0.033, 0.926),
+    (0.000, 0.898), (0.033, 0.873), (0.067, 0.853), (0.100, 0.836), (0.133, 0.824), (0.167, 0.814),
+    (0.200, 0.806), (0.233, 0.794), (0.267, 0.776), (0.300, 0.754), (0.333, 0.732), (0.367, 0.713),
+    (0.400, 0.696), (0.433, 0.676), (0.467, 0.648), (0.500, 0.615), (0.533, 0.580), (0.567, 0.546),
+    (0.600, 0.513), (0.633, 0.474), (0.667, 0.426), (0.700, 0.372), (0.733, 0.322), (0.767, 0.282),
+    (0.800, 0.251), (0.833, 0.225), (0.867, 0.204), (0.900, 0.183), (0.933, 0.164), (0.967, 0.147),
+    (1.000, 0.000)]
+# =====================================================================
+PEAK_H = PEAK_EXAG * SIL_ASPECT * 2 * PEAK_HALF_W
+
+RIM_H = TIERS * TIER_H
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+OUT = os.path.abspath(argv[0]) if argv else os.path.dirname(os.path.abspath(__file__))
+PREV = os.path.join(OUT, "previews")
+os.makedirs(PREV, exist_ok=True)
+
+for ob in list(bpy.data.objects):
+    bpy.data.objects.remove(ob)
+scene = bpy.context.scene
+scene.unit_settings.system = 'METRIC'
+scene.unit_settings.scale_length = 0.001
+scene.unit_settings.length_unit = 'MILLIMETERS'
+
+
+# ---------------------------------------------------------------- メッシュ生成
+def smooth(me, ang=35):
+    me.shade_smooth()
+    me.set_sharp_from_angle(angle=math.radians(ang))
+
+
+def link(name, bm):
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me); scene.collection.objects.link(ob)
+    return ob
+
+
+def revolve(name, pts, rfun, seg=SEG, maxlen=MAXLEN):
+    """断面 pts=[(r,z,tag)] を Z 軸まわりに回した閉じた立体。r=0 は極。
+    rfun(r,z,tag,theta) が実際の半径。同じ tag の区間は細分点でも rfun を評価、違う tag は線形補間。"""
+    thetas = [2 * math.pi * k / seg for k in range(seg)]
+
+    def ring(r, z, tag):
+        return None if r == 0 else [rfun(r, z, tag, t) for t in thetas]
+
+    rows = [(pts[0][1], ring(*pts[0]))]
+    for a, b in zip(pts, pts[1:]):
+        n = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / maxlen))
+        Ra, Rb = ring(*a), ring(*b)
+        for k in range(1, n + 1):
+            t = k / n
+            r = a[0] + (b[0] - a[0]) * t
+            z = a[1] + (b[1] - a[1]) * t
+            if k == n:
+                R = Rb
+            elif a[2] == b[2] and r != 0:
+                R = ring(r, z, a[2])
+            else:
+                R = [(Ra[i] if Ra else 0) * (1 - t) + (Rb[i] if Rb else 0) * t for i in range(seg)]
+            rows.append((z, R))
+    bm = bmesh.new()
+    prev = None
+    for z, R in rows:
+        cur = bm.verts.new((0, 0, z)) if R is None else \
+            [bm.verts.new((R[i] * math.cos(thetas[i]), R[i] * math.sin(thetas[i]), z)) for i in range(seg)]
+        if prev is not None:
+            if isinstance(prev, list) and isinstance(cur, list):
+                for i in range(seg):
+                    j = (i + 1) % seg
+                    bm.faces.new((prev[i], prev[j], cur[j], cur[i]))
+            elif isinstance(prev, list):
+                for i in range(seg):
+                    bm.faces.new((prev[i], prev[(i + 1) % seg], cur))
+            else:
+                for i in range(seg):
+                    bm.faces.new((prev, cur[(i + 1) % seg], cur[i]))
+        prev = cur
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = link(name, bm)
+    smooth(ob.data)
+    return ob
+
+
+def cylinder(name, r, z0, z1, cx=0.0, cy=0.0, seg=128, rot_deg=0.0):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=z1 - z0)
+    rot = math.radians(rot_deg)
+    for v in bm.verts:
+        x, y = v.co.x, v.co.y
+        v.co.x = x * math.cos(rot) - y * math.sin(rot) + cx
+        v.co.y = x * math.sin(rot) + y * math.cos(rot) + cy
+        v.co.z += (z0 + z1) / 2
+    return link(name, bm)
+
+
+def box(name, x0, x1, y0, y1, z0, z1):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x = x0 if v.co.x < 0 else x1
+        v.co.y = y0 if v.co.y < 0 else y1
+        v.co.z = z0 if v.co.z < 0 else z1
+    return link(name, bm)
+
+
+def prism_xz(name, poly, y0, y1):
+    bm = bmesh.new()
+    f = [bm.verts.new((x, y0, z)) for x, z in poly]
+    b = [bm.verts.new((x, y1, z)) for x, z in poly]
+    bm.faces.new(f); bm.faces.new(list(reversed(b)))
+    for i in range(len(poly)):
+        j = (i + 1) % len(poly)
+        bm.faces.new((f[i], f[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return link(name, bm)
+
+
+def boolean(ob, cutters, op='DIFFERENCE'):
+    for c in cutters:
+        mod = ob.modifiers.new("b", 'BOOLEAN')
+        mod.operation = op; mod.object = c; mod.solver = 'EXACT'
+        me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        ob.modifiers.remove(mod)
+        old = ob.data; ob.data = me; bpy.data.meshes.remove(old)
+        bpy.data.objects.remove(c)
+    smooth(ob.data)
+
+
+def interp(pts, x):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x0 <= x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return pts[0][1] if x < pts[0][0] else pts[-1][1]
+
+
+# ---------------------------------------------------------------- 鉢の形
+def base_radius(t):
+    """中心からの方向 t に対する山すそ楕円（中心 (0, BASE_YC)）までの距離"""
+    c, s = math.cos(t), math.sin(t)
+    A = c * c / BASE_A ** 2 + s * s / BASE_B ** 2
+    B = s * BASE_YC / BASE_B ** 2
+    C = BASE_YC ** 2 / BASE_B ** 2 - 1
+    return (B + math.sqrt(B * B - A * C)) / A
+
+
+def front_w(t):            # 正面(北, -Y)ほど 1
+    return max(0.0, -math.sin(t)) ** 1.5
+
+
+def lean(t):  return FRONT_LEAN * front_w(t) + BACK_LEAN * (1 - front_w(t))
+def bench(t): return FRONT_BENCH * front_w(t) + BACK_BENCH * (1 - front_w(t))
+
+
+def outer_r(z, t, i=None):
+    """高さ z、方向 t での外側の半径（i は段番号。段の境目では上下どちらの段かを指定）"""
+    if i is None:
+        i = min(int(z // TIER_H), TIERS - 1)
+    zz = min(z, RIM_H)
+    r = base_radius(t) - i * (lean(t) + bench(t)) - lean(t) * (zz - i * TIER_H) / TIER_H
+    if z > RIM_H:
+        r -= PEAK_BACK_SLOPE * (z - RIM_H)
+    return r
+
+
+
+def text_cutter():
+    """TEXT を正面（北, -Y）の壁に沿って曲げた、刻むための立体"""
+    cu = bpy.data.curves.new("txt", 'FONT'); cu.body = TEXT; cu.size = TEXT_SIZE
+    cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.fill_mode = 'BOTH'
+    to = bpy.data.objects.new("txt", cu); scene.collection.objects.link(to)
+    me = bpy.data.meshes.new_from_object(to.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(to); bpy.data.curves.remove(cu)
+    bm = bmesh.new(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    for v in bm.verts:
+        v.co.z = 0.0
+    # 曲げたときに角ばらないよう、縦の線で細かく切る。段の境目も横の線で切る
+    xs = [v.co.x for v in bm.verts]
+    x = min(xs) + 0.4
+    while x < max(xs):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x, 0, 0), plane_no=(1, 0, 0))
+        x += 0.4
+    for i in range(1, TIERS):
+        y = i * TIER_H - TEXT_Z
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, y, 0), plane_no=(0, 1, 0))
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    ext = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:])
+    for v in ext["geom"]:
+        if isinstance(v, bmesh.types.BMVert):
+            v.co.z = 1.0
+    r_ref = outer_r(TEXT_Z, -math.pi / 2)
+    for v in bm.verts:
+        u, h, w = v.co.x, v.co.y, v.co.z
+        t = -math.pi / 2 + u / r_ref
+        z = TEXT_Z + h
+        r0 = outer_r(z, t)
+        r = r0 - TEXT_DEPTH + w * (TEXT_DEPTH + 2.0)
+        # 奥（r が小さい）ほど低くする → 溝の天井が下向きの斜面になり、宙に浮いた天井ができない
+        v.co = (r * math.cos(t), r * math.sin(t), z + TEXT_SLANT * (r - r0))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return link("cut_text", bm)
+
+def build_pot():
+    top = RIM_H + PEAK_H + 10
+    pts = [(0, 0, 'c')]
+    for i in range(TIERS):
+        z1 = (i + 1) * TIER_H if i < TIERS - 1 else top
+        pts += [(1.0, i * TIER_H, i), (1.0, z1, i)]
+    pts += [(0, top, 'c')]
+    pot = revolve("Buko_pot", pts, lambda r, z, tag, t: outer_r(z, t, tag))
+
+    peak = max(h for _, h in BUKO_SIL)
+    sil = [(x * PEAK_HALF_W, RIM_H + max(PEAK_MIN_H, h / peak * PEAK_H)) for x, h in BUKO_SIL]
+    # 稜線の両端は PEAK_MIN_H の高さで垂直に落とす（薄い刃先を作らない）
+    sky = [(-60, RIM_H), (sil[0][0], RIM_H)] + sil + [(sil[-1][0], RIM_H), (60, RIM_H), (60, top + 5), (-60, top + 5)]
+    cutters = [prism_xz("cut_sky", sky, -60, 60),
+               box("cut_front", -60, 60, -60, PEAK_FRONT_Y, RIM_H, top + 5)]
+    k = 0
+    while RIM_H + k * QUARRY_BENCH_H < RIM_H + PEAK_H:
+        cutters.append(cylinder(f"cut_bench{k}", HOLE_R + QUARRY_FIRST + k * QUARRY_BENCH_D,
+                                RIM_H + k * QUARRY_BENCH_H, RIM_H + (k + 1) * QUARRY_BENCH_H, cy=HOLE_Y))
+        k += 1
+    cutters.append(cylinder("cut_bench_top", HOLE_R + QUARRY_FIRST + k * QUARRY_BENCH_D,
+                            RIM_H + k * QUARRY_BENCH_H, top + 5, cy=HOLE_Y))
+    cutters.append(cylinder("cut_hole", HOLE_R, FLOOR, RIM_H + 1, cy=HOLE_Y))
+    # 水抜き穴（本体の頂点と重ならないよう少し回す）と底の十字溝
+    cutters.append(cylinder("cut_drain", DRAIN_R, -1, FLOOR + 1, cy=HOLE_Y, seg=40, rot_deg=2.3))
+    cutters.append(box("cut_groove_x", -60, 60, HOLE_Y - GROOVE_W / 2, HOLE_Y + GROOVE_W / 2, -1, GROOVE_D))
+    cutters.append(box("cut_groove_y", -GROOVE_W / 2, GROOVE_W / 2, -60, 60, -1, GROOVE_D))
+    cutters.append(text_cutter())
+    boolean(pot, cutters)
+    # ブーリアンで残った長さほぼ0の辺・つぶれた面を掃除（1µm 未満の誤差だけを直す）
+    bm = bmesh.new(); bm.from_mesh(pot.data)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-3)
+    bm.to_mesh(pot.data); bm.free(); smooth(pot.data)
+    return pot
+
+
+def build_cavity():
+    return cylinder("Buko_cavity", HOLE_R, FLOOR, RIM_H, cy=HOLE_Y)
+
+
+# ---------------------------------------------------------------- チェック
+def verts_np(ob):
+    co = np.empty(len(ob.data.vertices) * 3); ob.data.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3) + np.array(ob.location)
+
+
+def mesh_volume(ob):
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    v = bm.calc_volume(signed=False); bm.free()
+    return v
+
+
+def fit_capsule(ob):
+    """カプセル内側（回転楕円体）に対して、いちばん余裕が出る置き方とすき間を探す"""
+    P = verts_np(ob)
+    a, b = CAPSULE_INNER_D / 2, CAPSULE_INNER_H / 2
+
+    def search(Q, oxs, oys, zs):
+        best = (1e9, 0, 0, 0)
+        for ox in oxs:
+            for oy in oys:
+                rr = ((Q[:, 0] - ox) ** 2 + (Q[:, 1] - oy) ** 2) / a ** 2
+                m = (rr[None, :] + (Q[None, :, 2] - zs[:, None]) ** 2 / b ** 2).max(axis=1)
+                i = int(m.argmin())
+                if m[i] < best[0]:
+                    best = (m[i], ox, oy, zs[i])
+        return best
+
+    Q = P[np.random.default_rng(0).choice(len(P), min(4000, len(P)), replace=False)]
+    _, ox, oy, cz = search(Q, np.arange(-6, 6.01, 1.0), np.arange(-6, 6.01, 1.0),
+                           np.linspace(P[:, 2].min(), P[:, 2].max(), 120))
+    m, ox, oy, cz = search(P, np.arange(ox - 1, ox + 1.01, 0.25), np.arange(oy - 1, oy + 1.01, 0.25),
+                           np.linspace(cz - 1.5, cz + 1.5, 31))
+    # 最も近い頂点
+    d = np.sqrt(((P[:, 0] - ox) ** 2 + (P[:, 1] - oy) ** 2) / a ** 2 + (P[:, 2] - cz) ** 2 / b ** 2)
+    near = P[int(d.argmax())]
+    return dict(center=[float(ox), float(oy), float(cz)], clearance_mm=float(a * (1 - math.sqrt(m))),
+                closest_point=[round(float(c), 2) for c in near])
+
+
+def wall_thickness(ob):
+    """各面から内向きにレイを飛ばし、反対側の面までの距離＝その場所の肉厚"""
+    me = ob.data
+    n = len(me.polygons)
+    nor = np.empty(n * 3); me.polygons.foreach_get("normal", nor); nor = nor.reshape(-1, 3)
+    cen = np.empty(n * 3); me.polygons.foreach_get("center", cen); cen = cen.reshape(-1, 3)
+    bvh = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
+    res = []
+    for c, nn in zip(cen, nor):
+        nv = Vector(nn); o = Vector(c) - nv * 0.05; acc = 0.05
+        for _ in range(4):
+            hit = bvh.ray_cast(o, -nv, 80.0)
+            if hit[0] is None:
+                break
+            if hit[3] < 0.1:   # 非平面の面での自己ヒットを読み飛ばす
+                acc += hit[3] + 0.02; o = hit[0] - nv * 0.02; continue
+            res.append((acc + hit[3], tuple(c))); break
+    res.sort()
+    th = np.array([r[0] for r in res])
+    # 鋭い角（面どうしの角度が大きい辺）の近くの面は、角の形のせいで細く測れてしまう。
+    # 角から SHARP_NEAR 以内の面は「角」、それ以外を「壁」として分けて判定する。
+    SHARP_NEAR = WALL_MIN   # 角からこの距離以内は、形の上で壁厚より薄く測れてしまう
+    bm = bmesh.new(); bm.from_mesh(me)
+    samples = []
+    for e in bm.edges:
+        if e.is_manifold and e.calc_face_angle(0.0) > math.radians(40):
+            a, b = e.verts[0].co, e.verts[1].co
+            k = max(1, int((b - a).length / 0.25))
+            samples += [a.lerp(b, i / k) for i in range(k + 1)]
+    bm.free()
+    from mathutils.kdtree import KDTree
+    kd = KDTree(len(samples))
+    for i, p in enumerate(samples):
+        kd.insert(p, i)
+    kd.balance()
+    thin = [(t, p) for t, p in res if t < WALL_MIN]
+    walls = [(t, p) for t, p in thin if kd.find(Vector(p))[2] > SHARP_NEAR]
+    corners = [(t, p) for t, p in thin if kd.find(Vector(p))[2] <= SHARP_NEAR]
+    th_wall = np.array([t for t, p in res if kd.find(Vector(p))[2] > SHARP_NEAR])
+    fmt = lambda L: [(round(t, 2), [round(v, 1) for v in p]) for t, p in L[:6]]
+    return dict(min_wall_mm=float(th_wall.min()), p1_mm=float(np.percentile(th, 1)),
+                faces_checked=len(th), thin_wall_faces=len(walls), thin_corner_faces=len(corners),
+                thin_walls=fmt(walls), thin_corners_examples=fmt(corners),
+                corner_min_mm=float(min([t for t, _ in corners], default=0.0)),
+                faces_below_min=len(walls))
+
+
+def print_checks(ob):
+    me = ob.data
+    n = len(me.polygons)
+    nor = np.empty(n * 3); me.polygons.foreach_get("normal", nor); nor = nor.reshape(-1, 3)
+    cen = np.empty(n * 3); me.polygons.foreach_get("center", cen); cen = cen.reshape(-1, 3)
+    area = np.empty(n); me.polygons.foreach_get("area", area)
+    zmin = float(verts_np(ob)[:, 2].min())
+    down = -nor[:, 2]
+    notbed = cen[:, 2] > zmin + 0.05
+    bridge = notbed & (down > 0.999)
+    ang = np.degrees(np.arcsin(np.clip(down[notbed & ~bridge], -1, 1)))
+    lim = math.sin(math.radians(90 - OVERHANG_MAX))
+    bed = (~notbed) & (down > 0.999)
+    bm = bmesh.new(); bm.from_mesh(me)
+    nonman = sum(1 for e in bm.edges if not e.is_manifold)
+    # 島（つながっていない部品）の数
+    seen, shells = set(), 0
+    for f in bm.faces:
+        if f.index in seen: continue
+        shells += 1
+        stack = [f]
+        while stack:
+            g = stack.pop()
+            if g.index in seen: continue
+            seen.add(g.index)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen: stack.append(h)
+    bm.free()
+    return dict(
+        non_manifold_edges=nonman, shells=shells,
+        max_overhang_deg=float(ang.max()), overhang_over_limit_mm2=float(area[notbed & ~bridge & (down > lim)].sum()),
+        bridge_area_mm2=float(area[bridge].sum()),
+        bed_contact_mm2=float(area[bed].sum()), bottom_z=zmin,
+        material_ml=mesh_volume(ob) / 1000.0)
+
+
+# ---------------------------------------------------------------- 見た目
+def make_mat(name, color, rough=0.5, alpha=1.0):
+    m = bpy.data.materials.new(name)
+    nt = m.node_tree
+    nt.nodes.clear()
+    b = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(b.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+    b.inputs["Base Color"].default_value = (*color, 1)
+    b.inputs["Roughness"].default_value = rough
+    if alpha < 1:
+        b.inputs["Alpha"].default_value = alpha
+    return m
+
+
+def setup_render():
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = 64
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x = scene.render.resolution_y = 900
+    w = bpy.data.worlds.new("W")
+    nt = w.node_tree; nt.nodes.clear()
+    bg = nt.nodes.new("ShaderNodeBackground")       # 照明用
+    bg.inputs[0].default_value = (0.93, 0.93, 0.95, 1); bg.inputs[1].default_value = 0.45
+    bgc = nt.nodes.new("ShaderNodeBackground")      # カメラに直接写る背景（明るめ）
+    bgc.inputs[0].default_value = (0.78, 0.78, 0.79, 1); bgc.inputs[1].default_value = 1.0
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
+    nt.links.new(bg.outputs[0], mix.inputs[1]); nt.links.new(bgc.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes.new("ShaderNodeOutputWorld").inputs[0])
+    scene.world = w
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", 'SUN'))
+    sun.data.energy = 4.5; sun.data.angle = math.radians(6)
+    sun.rotation_euler = (math.radians(45), 0, math.radians(-50))
+    scene.collection.objects.link(sun)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.lens = 50; cam.data.clip_start = 1; cam.data.clip_end = 10000
+    scene.collection.objects.link(cam); scene.camera = cam
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=4000)
+    ground = link("ground", bm)
+    ground.data.materials.append(make_mat("ground", (0.62, 0.62, 0.63), 0.8))
+    return cam, ground
+
+
+def aim(cam, target, dist, elev, azim):
+    e, a = math.radians(elev), math.radians(azim)
+    cam.location = Vector(target) + Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))) * dist
+    cam.rotation_euler = (Vector(target) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+
+
+def render(path):
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+# ================================================================ 実行
+pot = build_pot()
+cav = build_cavity()
+capacity_ml = mesh_volume(cav) / 1000.0
+bpy.data.objects.remove(cav)
+
+fit = fit_capsule(pot)
+wall = wall_thickness(pot)
+chk = print_checks(pot)
+soil_max_ml = capacity_ml / SOIL_EXPANSION
+soil_d = 2 * HOLE_R - 3.0
+soil_h = soil_max_ml * 1000 / (math.pi * (soil_d / 2) ** 2)
+P = verts_np(pot)
+size = [round(float(P[:, i].max() - P[:, i].min()), 1) for i in range(3)]
+
+report = dict(
+    size_mm=dict(x_east_west=size[0], y_north_south=size[1], z_height=size[2]),
+    capacity_ml=round(capacity_ml, 1),
+    soil=dict(expansion=SOIL_EXPANSION, max_compressed_ml=round(soil_max_ml, 1),
+              example_puck=f"φ{soil_d:.0f}mm × 高さ{soil_h:.0f}mm 以下"),
+    capsule=dict(inner_d=CAPSULE_INNER_D, inner_h=CAPSULE_INNER_H, **fit,
+                 ok=fit["clearance_mm"] >= CAPSULE_CLEARANCE_MIN),
+    wall=dict(**wall, required=WALL_MIN, ok=wall["faces_below_min"] == 0),
+    manifold=dict(non_manifold_edges=chk["non_manifold_edges"], shells=chk["shells"],
+                  ok=chk["non_manifold_edges"] == 0 and chk["shells"] == 1),
+    overhang=dict(max_deg=round(chk["max_overhang_deg"], 2), over_limit_mm2=round(chk["overhang_over_limit_mm2"], 2),
+                  bridge_mm2=round(chk["bridge_area_mm2"], 1), limit_deg=OVERHANG_MAX,
+                  ok=chk["overhang_over_limit_mm2"] < 1.0),
+    bottom=dict(z=round(chk["bottom_z"], 4), bed_contact_mm2=round(chk["bed_contact_mm2"], 1),
+                ok=abs(chk["bottom_z"]) < 1e-3 and chk["bed_contact_mm2"] > 500),
+    material=dict(solid_ml=round(chk["material_ml"], 1),
+                  weight_g_if_100pct_PLA=round(chk["material_ml"] * PLA_DENSITY, 1)),
+)
+report["all_ok"] = all(report[k]["ok"] for k in ("capsule", "wall", "manifold", "overhang", "bottom"))
+print("REPORT", json.dumps(report, ensure_ascii=False))
+with open(os.path.join(OUT, "check_report.json"), "w", encoding="utf-8") as f:
+    json.dump(report, f, ensure_ascii=False, indent=2)
+
+# ---------------- STL / 3MF 書き出し
+# 多角形の面は、書き出す前にこちらで三角形に分ける（STL 書き出しの自動分割だと、
+# 文字のまわりの細長い面で同じ辺を2組の三角形が共有してしまうことがあるため）
+tri = pot.copy(); tri.data = pot.data.copy(); tri.name = "Buko_pot_tri"; scene.collection.objects.link(tri)
+bm = bmesh.new(); bm.from_mesh(tri.data)
+bmesh.ops.triangulate(bm, faces=bm.faces, quad_method='BEAUTY', ngon_method='BEAUTY')
+bm.to_mesh(tri.data); bm.free()
+for o in scene.objects: o.select_set(False)
+tri.select_set(True); bpy.context.view_layer.objects.active = tri
+bpy.ops.wm.stl_export(filepath=os.path.join(OUT, "gacha_pot_buko_v1.stl"), export_selected_objects=True,
+                      global_scale=1.0, use_scene_unit=False, ascii_format=False, apply_modifiers=True)
+
+# 書き出した STL を読み込み直して確認
+bpy.ops.wm.stl_import(filepath=os.path.join(OUT, "gacha_pot_buko_v1.stl"))
+stl_ob = bpy.context.selected_objects[0]
+bm = bmesh.new(); bm.from_mesh(stl_ob.data)
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+Ps = np.array([v.co[:] for v in bm.verts])
+report["stl_check"] = dict(
+    triangles=len(bm.faces),
+    non_manifold_edges=sum(1 for e in bm.edges if not e.is_manifold),
+    size_mm=[round(float(Ps[:, i].max() - Ps[:, i].min()), 1) for i in range(3)],
+    volume_ml=round(bm.calc_volume(signed=False) / 1000.0, 1))
+report["stl_check"]["ok"] = (report["stl_check"]["non_manifold_edges"] == 0
+                             and report["stl_check"]["size_mm"] == size)
+report["all_ok"] = report["all_ok"] and report["stl_check"]["ok"]
+bm.free(); bpy.data.objects.remove(stl_ob)
+print("STL", json.dumps(report["stl_check"]))
+
+
+def write_3mf(fn, ob, name, color):
+    """三角形メッシュ1つを 3MF（単位 mm）で書き出し、読み直して三角形の数を確かめる"""
+    import zipfile, xml.etree.ElementTree as ET
+    me = ob.data
+    vs = "".join(f'<vertex x="{v.co.x:.4f}" y="{v.co.y:.4f}" z="{v.co.z:.4f}"/>' for v in me.vertices)
+    ts = "".join(f'<triangle v1="{p.vertices[0]}" v2="{p.vertices[1]}" v3="{p.vertices[2]}"/>' for p in me.polygons)
+    model = ('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="ja-JP" '
+             'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>'
+             f'<basematerials id="1"><base name="{name}" displaycolor="{color}"/></basematerials>'
+             f'<object id="2" type="model" name="{name}" pid="1" pindex="0"><mesh><vertices>{vs}</vertices>'
+             f'<triangles>{ts}</triangles></mesh></object></resources><build><item objectid="2"/></build></model>')
+    with zipfile.ZipFile(os.path.join(OUT, fn), "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                   '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+        z.writestr("_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+        z.writestr("3D/3dmodel.model", model)
+    with zipfile.ZipFile(os.path.join(OUT, fn)) as z:
+        root = ET.fromstring(z.read("3D/3dmodel.model"))
+    ns = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
+    got = len(root.findall(f".//{ns}triangle"))
+    return dict(file=fn, triangles=got, ok=got == len(me.polygons) and all(len(p.vertices) == 3 for p in me.polygons))
+
+
+report["3mf_check"] = write_3mf("gacha_pot_buko_v1.3mf", tri, "buko_v1", "#E4E2DA")
+report["all_ok"] = report["all_ok"] and report["3mf_check"]["ok"]
+print("3MF", json.dumps(report["3mf_check"]))
+bpy.data.objects.remove(tri)
+with open(os.path.join(OUT, "check_report.json"), "w", encoding="utf-8") as f:
+    json.dump(report, f, ensure_ascii=False, indent=2)
+with open(os.path.join(OUT, "check_report.json"), "w", encoding="utf-8") as f:
+    json.dump(report, f, ensure_ascii=False, indent=2)
+
+# ---------------- プレビュー
+cam, ground = setup_render()
+potmat = make_mat("limestone", (0.86, 0.86, 0.82), 0.45)
+pot.data.materials.append(potmat)
+soilmat = make_mat("soil", (0.30, 0.18, 0.10), 0.9)
+soil = cylinder("soil_example", soil_d / 2, FLOOR, FLOOR + soil_h, cy=HOLE_Y, seg=64)
+soil.data.materials.append(soilmat)
+soil.hide_render = True
+cz = size[2] * 0.45
+
+aim(cam, (0, 0, cz), 150, 22, -78); render(os.path.join(PREV, "01_oblique.png"))
+aim(cam, (0, 0, cz), 160, 6, -90);  render(os.path.join(PREV, "02_front_north.png"))
+aim(cam, (0, 0, cz), 150, 28, 115); render(os.path.join(PREV, "03_back.png"))
+aim(cam, (0, 0, 0), 150, 89.9, -90); render(os.path.join(PREV, "04_top.png"))
+
+# 断面（X>0 を切り落として、中の土の入り方を見る）
+sec = pot.copy(); sec.data = pot.data.copy(); scene.collection.objects.link(sec)
+soil_sec = soil.copy(); soil_sec.data = soil.data.copy(); scene.collection.objects.link(soil_sec)
+boolean(sec, [box("cut_sec", 0, 80, -80, 80, -5, 80)])
+boolean(soil_sec, [box("cut_sec2", 0, 80, -80, 80, -5, 80)])
+pot.hide_render = True; sec.hide_render = False; soil_sec.hide_render = False
+aim(cam, (0, 0, cz), 150, 15, 0); render(os.path.join(PREV, "05_section.png"))
+sec.hide_render = True; soil_sec.hide_render = True; pot.hide_render = False
+
+# カプセル（透明な球）に入れた状態
+c = fit["center"]
+bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=96, v_segments=48, radius=CAPSULE_OUTER_D / 2)
+capsule = link("capsule", bm)
+for f in capsule.data.polygons: f.use_smooth = True
+capsule.location = c
+capsule.data.materials.append(make_mat("capsule", (1, 1, 1), 0.05, alpha=0.13))
+bm = bmesh.new()
+bmesh.ops.create_cone(bm, cap_ends=False, segments=96, radius1=CAPSULE_OUTER_D / 2 + 0.3,
+                      radius2=CAPSULE_OUTER_D / 2 + 0.3, depth=1.2)
+seam = link("capsule_seam", bm); seam.location = c
+seam.data.materials.append(make_mat("seam", (0.35, 0.35, 0.38), 0.4))
+soil.hide_render = False
+ground.location.z = c[2] - CAPSULE_OUTER_D / 2
+aim(cam, c, 190, 22, -78); render(os.path.join(PREV, "06_in_capsule.png"))
+ground.location.z = 0
+
+# まとめ画像（3×2）
+names = ["01_oblique", "02_front_north", "03_back", "04_top", "05_section", "06_in_capsule"]
+tiles = []
+for nm in names:
+    im = bpy.data.images.load(os.path.join(PREV, nm + ".png"))
+    w, h = im.size
+    tiles.append(np.array(im.pixels[:]).reshape(h, w, 4))
+rows = [np.concatenate(tiles[i:i + 3], axis=1) for i in (0, 3)]
+sheet = np.concatenate(rows[::-1], axis=0)
+out = bpy.data.images.new("sheet", sheet.shape[1], sheet.shape[0])
+out.pixels = sheet.ravel()
+out.filepath_raw = os.path.join(PREV, "00_overview.png"); out.file_format = 'PNG'; out.save()
+
+# ---------------- .blend 保存（カプセル・断面用の物は非表示で残す）
+for o in (capsule, seam, soil):
+    o.hide_set(True)
+bpy.data.objects.remove(sec); bpy.data.objects.remove(soil_sec)
+scene.render.filepath = "//"   # PC のフォルダ名を .blend に残さない
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "gacha_pot_buko_v1.blend"))
+if os.path.exists(os.path.join(OUT, "gacha_pot_buko_v1.blend1")):
+    os.remove(os.path.join(OUT, "gacha_pot_buko_v1.blend1"))
+print("ALL_OK" if report["all_ok"] else "CHECK_FAILED")
+print("DONE")
