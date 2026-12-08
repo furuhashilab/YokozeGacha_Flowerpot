@@ -1,0 +1,133 @@
+{
+  "size_mm": {
+    "x_east_west": 57.0,
+    "y_north_south": 52.9,
+    "z_height": 47.8
+  },
+  "capacity_ml": 32.1,
+  "soil": {
+    "expansion": 3.0,
+    "max_compressed_ml": 10.7,
+    "example_puck": "φ30mm × 高さ16mm 以下"
+  },
+  "capsule": {
+    "inner_d": 70.0,
+    "inner_h": 70.0,
+    "center": [
+      0.0,
+      2.5,
+      19.497791553144697
+    ],
+    "clearance_mm": 1.6415001304857495,
+    "closest_point": [
+      -26.95,
+      0.0,
+      0.0
+    ],
+    "note": "裾を広げる前の外形（v2 と同じ）で計算。裾は実物で底に片側2.5mmの余裕を確認し、そのうち HEM_GROW だけ使う",
+    "hem_grow_mm": 1.5,
+    "measured_bottom_room_mm_per_side": 2.5,
+    "clearance_with_hem_assumed_capsule_mm": 0.89,
+    "ok": true
+  },
+  "wall": {
+    "min_wall_mm": 1.6247294425964356,
+    "p1_mm": 0.5080694618821144,
+    "faces_checked": 38562,
+    "thin_wall_faces": 0,
+    "thin_corner_faces": 1001,
+    "thin_walls": [],
+    "thin_corners_examples": [
+      [
+        0.15,
+        [
+          -16.0,
+          6.5,
+          37.3
+        ]
+      ],
+      [
+        0.15,
+        [
+          3.4,
+          -22.0,
+          13.3
+        ]
+      ],
+      [
+        0.15,
+        [
+          -25.7,
+          -2.1,
+          1.5
+        ]
+      ],
+      [
+        0.17,
+        [
+          11.1,
+          13.2,
+          40.6
+        ]
+      ],
+      [
+        0.17,
+        [
+          -1.7,
+          -23.0,
+          9.5
+        ]
+      ],
+      [
+        0.17,
+        [
+          -8.7,
+          -21.8,
+          8.3
+        ]
+      ]
+    ],
+    "corner_min_mm": 0.15106119513511657,
+    "faces_below_min": 0,
+    "required": 1.5,
+    "ok": true
+  },
+  "manifold": {
+    "non_manifold_edges": 0,
+    "shells": 1,
+    "ok": true
+  },
+  "overhang": {
+    "max_deg": 50.63,
+    "over_limit_mm2": 0.31,
+    "bridge_mm2": 277.4,
+    "limit_deg": 45.0,
+    "ok": true
+  },
+  "bottom": {
+    "z": 0.0,
+    "bed_contact_mm2": 1890.6,
+    "ok": true
+  },
+  "material": {
+    "solid_ml": 20.4,
+    "weight_g_if_100pct_PLA": 25.3
+  },
+  "all_ok": true,
+  "stl_check": {
+    "triangles": 78064,
+    "non_manifold_edges": 0,
+    "size_mm": [
+      57.0,
+      52.9,
+      47.8
+    ],
+    "volume_ml": 20.4,
+    "ok": true
+  },
+  "3mf_check": {
+    "file": "gacha_pot_buko_v3.3mf",
+    "triangles": 78064,
+    "ok": true
+  }
+}
