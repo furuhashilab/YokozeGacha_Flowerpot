@@ -1,0 +1,129 @@
+{
+  "size_mm": {
+    "x_east_west": 54.0,
+    "y_north_south": 49.9,
+    "z_height": 47.8
+  },
+  "capacity_ml": 22.4,
+  "soil": {
+    "expansion": 3.0,
+    "max_compressed_ml": 7.5,
+    "example_puck": "φ30mm × 高さ11mm 以下"
+  },
+  "capsule": {
+    "inner_d": 70.0,
+    "inner_h": 70.0,
+    "center": [
+      0.0,
+      2.5,
+      19.49575422912085
+    ],
+    "clearance_mm": 1.642690890049523,
+    "closest_point": [
+      -26.95,
+      0.0,
+      0.0
+    ],
+    "ok": true
+  },
+  "wall": {
+    "min_wall_mm": 1.6247294425964356,
+    "p1_mm": 0.6688131833076479,
+    "faces_checked": 25493,
+    "thin_wall_faces": 0,
+    "thin_corner_faces": 620,
+    "thin_walls": [],
+    "thin_corners_examples": [
+      [
+        0.15,
+        [
+          11.4,
+          -20.2,
+          9.5
+        ]
+      ],
+      [
+        0.15,
+        [
+          -16.0,
+          6.5,
+          37.3
+        ]
+      ],
+      [
+        0.15,
+        [
+          3.4,
+          -22.6,
+          8.5
+        ]
+      ],
+      [
+        0.15,
+        [
+          1.1,
+          -22.3,
+          10.6
+        ]
+      ],
+      [
+        0.15,
+        [
+          6.8,
+          -21.3,
+          12.7
+        ]
+      ],
+      [
+        0.15,
+        [
+          6.4,
+          -21.4,
+          12.1
+        ]
+      ]
+    ],
+    "corner_min_mm": 0.15085978358983992,
+    "faces_below_min": 0,
+    "required": 1.5,
+    "ok": true
+  },
+  "manifold": {
+    "non_manifold_edges": 0,
+    "shells": 1,
+    "ok": true
+  },
+  "overhang": {
+    "max_deg": 49.68,
+    "over_limit_mm2": 0.0,
+    "bridge_mm2": 261.5,
+    "limit_deg": 45.0,
+    "ok": true
+  },
+  "bottom": {
+    "z": 0.0,
+    "bed_contact_mm2": 1667.7,
+    "ok": true
+  },
+  "material": {
+    "solid_ml": 28.8,
+    "weight_g_if_100pct_PLA": 35.7
+  },
+  "all_ok": true,
+  "stl_check": {
+    "triangles": 51698,
+    "non_manifold_edges": 0,
+    "size_mm": [
+      54.0,
+      49.9,
+      47.8
+    ],
+    "volume_ml": 28.8,
+    "ok": true
+  },
+  "3mf_check": {
+    "file": "gacha_pot_buko_v5.3mf",
+    "triangles": 51698,
+    "ok": true
+  }
+}

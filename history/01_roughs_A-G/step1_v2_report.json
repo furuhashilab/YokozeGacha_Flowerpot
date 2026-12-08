@@ -1,0 +1,86 @@
+{
+  "E": {
+    "title": "武甲山そのもの",
+    "capacity_ml": 20.0,
+    "soil_max_ml": 6.7,
+    "soil_example": "φ28×11mm",
+    "capsule": {
+      "center": [
+        0.0,
+        3.5,
+        17.375994860224363
+      ],
+      "clearance_mm": 2.45834705621352
+    },
+    "size_mm": [
+      54.0,
+      49.9,
+      44.5
+    ],
+    "pot": {
+      "overhang_area_mm2": 0.0,
+      "max_overhang_deg": 1.4561246885139891,
+      "bridge_area_mm2": 281.23877716064453,
+      "wall_min_mm": 0.20159617364406585,
+      "wall_p1_mm": 2.9985432267189025,
+      "non_manifold_edges": 0,
+      "material_ml": 37.074108166618835
+    }
+  },
+  "F": {
+    "title": "寺坂棚田から見た武甲山",
+    "capacity_ml": 19.0,
+    "soil_max_ml": 6.3,
+    "soil_example": "φ27×11mm",
+    "capsule": {
+      "center": [
+        0.75,
+        -0.5,
+        14.346868627211627
+      ],
+      "clearance_mm": 1.9517649884963602
+    },
+    "size_mm": [
+      57.1,
+      54.1,
+      42.1
+    ],
+    "pot": {
+      "overhang_area_mm2": 0.0,
+      "max_overhang_deg": 3.304322613315996e-05,
+      "bridge_area_mm2": 301.0828628540039,
+      "wall_min_mm": 1.5419131994247437,
+      "wall_p1_mm": 1.8999476909637452,
+      "non_manifold_edges": 0,
+      "material_ml": 34.209162736152834
+    }
+  },
+  "G": {
+    "title": "あしがくぼの氷柱",
+    "capacity_ml": 52.8,
+    "soil_max_ml": 17.6,
+    "soil_example": "φ36×17mm",
+    "capsule": {
+      "center": [
+        0.0,
+        0.0,
+        21.37563025210084
+      ],
+      "clearance_mm": 3.600674977450305
+    },
+    "size_mm": [
+      54.9,
+      55.6,
+      38.0
+    ],
+    "pot": {
+      "overhang_area_mm2": 0.0,
+      "max_overhang_deg": 36.425576931079256,
+      "bridge_area_mm2": 0.0,
+      "wall_min_mm": 1.6851112127304078,
+      "wall_p1_mm": 2.164808025360107,
+      "non_manifold_edges": 0,
+      "material_ml": 18.413154814779745
+    }
+  }
+}

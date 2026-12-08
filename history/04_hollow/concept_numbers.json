@@ -1,0 +1,35 @@
+{
+  "A": {
+    "size_mm": [
+      50.0,
+      56.0,
+      26.3
+    ],
+    "capsule_clearance_mm": 6.09,
+    "capacity_ml": 11.3,
+    "soil_level_z": 26.3,
+    "opening_d": 14.0
+  },
+  "B": {
+    "size_mm": [
+      50.0,
+      56.0,
+      26.3
+    ],
+    "capsule_clearance_mm": 6.09,
+    "capacity_ml": 10.7,
+    "soil_level_z": 26.3,
+    "opening_d": 14.0
+  },
+  "C": {
+    "size_mm": [
+      50.0,
+      56.0,
+      40.8
+    ],
+    "capsule_clearance_mm": 4.13,
+    "capacity_ml": 10.5,
+    "soil_level_z": 20.4,
+    "opening_d": 22.0
+  }
+}

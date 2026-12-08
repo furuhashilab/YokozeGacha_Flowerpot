@@ -1,0 +1,124 @@
+{
+  "size_mm": {
+    "x_east_west": 54.0,
+    "y_north_south": 49.9,
+    "z_height": 45.0
+  },
+  "capacity_ml": 22.4,
+  "soil": {
+    "expansion": 3.0,
+    "max_compressed_ml": 7.5,
+    "example_puck": "φ30mm × 高さ11mm 以下"
+  },
+  "capsule": {
+    "inner_d": 70.0,
+    "inner_h": 70.0,
+    "center": [
+      0.0,
+      3.0,
+      18.02941176470588
+    ],
+    "clearance_mm": 2.2917557129531634,
+    "closest_point": [
+      -25.14,
+      -7.63,
+      0.0
+    ],
+    "ok": true
+  },
+  "wall": {
+    "min_wall_mm": 1.548095989227295,
+    "p1_mm": 2.670403981208801,
+    "faces_checked": 10696,
+    "thin_wall_faces": 0,
+    "thin_corner_faces": 30,
+    "thin_walls": [],
+    "thin_corners_examples": [
+      [
+        0.17,
+        [
+          -17.4,
+          4.2,
+          37.2
+        ]
+      ],
+      [
+        0.21,
+        [
+          8.2,
+          15.6,
+          40.5
+        ]
+      ],
+      [
+        0.27,
+        [
+          -10.0,
+          14.7,
+          40.7
+        ]
+      ],
+      [
+        0.27,
+        [
+          14.4,
+          9.7,
+          37.2
+        ]
+      ],
+      [
+        0.33,
+        [
+          -17.1,
+          5.1,
+          37.4
+        ]
+      ],
+      [
+        0.44,
+        [
+          -16.8,
+          5.9,
+          37.6
+        ]
+      ]
+    ],
+    "corner_min_mm": 0.16861249804496764,
+    "faces_below_min": 0,
+    "required": 1.5,
+    "ok": true
+  },
+  "manifold": {
+    "non_manifold_edges": 0,
+    "shells": 1,
+    "ok": true
+  },
+  "overhang": {
+    "max_deg": 1.56,
+    "over_limit_mm2": 0.0,
+    "bridge_mm2": 281.0,
+    "limit_deg": 45.0,
+    "ok": true
+  },
+  "bottom": {
+    "z": 0.0,
+    "bed_contact_mm2": 1818.0,
+    "ok": true
+  },
+  "material": {
+    "solid_ml": 34.4,
+    "weight_g_if_100pct_PLA": 42.7
+  },
+  "all_ok": true,
+  "stl_check": {
+    "triangles": 22902,
+    "non_manifold_edges": 0,
+    "size_mm": [
+      54.0,
+      49.9,
+      45.0
+    ],
+    "volume_ml": 34.4,
+    "ok": true
+  }
+}

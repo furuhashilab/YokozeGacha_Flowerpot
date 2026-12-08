@@ -3,3 +3,9 @@
 # 国土地理院の標高タイル（スクリプトが取得し直せる）
 dem_cache/
 __pycache__/
+# 実行ログ
+*.log
+*.done
+# 手元だけのメモ（公開しない）
+WORKLOG.md
+medium_article.md

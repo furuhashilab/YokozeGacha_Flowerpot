@@ -1,0 +1,320 @@
+{
+  "concept": "等高線模型（1/75,000・高さ2.25倍）＋白い採掘面（別パーツ）",
+  "size_mm": {
+    "x_east_west": 50.0,
+    "y_north_south": 58.0,
+    "z_height": 41.0
+  },
+  "hole": {
+    "center": [
+      -4.0,
+      -15.5
+    ],
+    "opening_d": 22.0,
+    "soil_level_z": 26.0,
+    "cave_bottom_r": 20.51,
+    "cave_slope_deg": 42.0
+  },
+  "capacity_ml": 17.3,
+  "capacity_note": "口の真下（円柱）だけなら 8.6 ml。残りは山の中に広げた部分",
+  "soil": {
+    "expansion": 3.0,
+    "max_compressed_ml": 5.8,
+    "example_puck": "φ20mm × 高さ18mm 以下（口が φ22mm）"
+  },
+  "capsule": {
+    "inner_d": 70.0,
+    "inner_h": 70.0,
+    "center": [
+      0.5,
+      -9.0,
+      14.470588235294118
+    ],
+    "clearance_mm": 2.5754013105094202,
+    "closest_point": [
+      -1.23,
+      19.97,
+      0.0
+    ],
+    "ok": true
+  },
+  "quarry": {
+    "benches": 12,
+    "bench_h": 1.5,
+    "bench_w": 1.2,
+    "floor_z": 23.0,
+    "inlay_gap": 0.2,
+    "overlap_ml": 0.0,
+    "min_gap_mm": 0.2,
+    "ok": true
+  },
+  "green": {
+    "wall": {
+      "min_wall_mm": 1.8713924169540406,
+      "p1_mm": 2.5662979078292847,
+      "faces_checked": 29847,
+      "thin_wall_faces": 0,
+      "thin_corner_faces": 18,
+      "thin_walls": [],
+      "thin_corners_examples": [
+        [
+          0.57,
+          [
+            -24.0,
+            -17.1,
+            0.5
+          ]
+        ],
+        [
+          0.57,
+          [
+            24.0,
+            -17.1,
+            0.5
+          ]
+        ],
+        [
+          0.72,
+          [
+            -5.7,
+            19.2,
+            0.5
+          ]
+        ],
+        [
+          0.72,
+          [
+            -5.7,
+            -37.2,
+            0.5
+          ]
+        ],
+        [
+          0.95,
+          [
+            -11.5,
+            -23.6,
+            31.0
+          ]
+        ],
+        [
+          1.0,
+          [
+            -11.5,
+            -23.5,
+            29.2
+          ]
+        ]
+      ],
+      "corner_min_mm": 0.5748375535011292,
+      "faces_below_min": 0,
+      "required": 1.5,
+      "ok": true
+    },
+    "manifold": {
+      "non_manifold_edges": 0,
+      "shells": 1,
+      "ok": true
+    },
+    "overhang": {
+      "max_deg": 41.98,
+      "over_limit_mm2": 0.0,
+      "bridge_mm2": 289.7,
+      "limit_deg": 45.0,
+      "ok": true
+    },
+    "bottom": {
+      "z": 0.0,
+      "bed_contact_mm2": 1968.1,
+      "ok": true
+    },
+    "material": {
+      "solid_ml": 36.95,
+      "weight_g_if_100pct_PLA": 45.8
+    }
+  },
+  "white": {
+    "wall": {
+      "min_wall_mm": 6.968318271636963,
+      "p1_mm": 1.7949783349037172,
+      "faces_checked": 407,
+      "thin_wall_faces": 0,
+      "thin_corner_faces": 1,
+      "thin_walls": [],
+      "thin_corners_examples": [
+        [
+          1.21,
+          [
+            -5.1,
+            7.2,
+            34.0
+          ]
+        ]
+      ],
+      "corner_min_mm": 1.2083670377731324,
+      "faces_below_min": 0,
+      "required": 1.5,
+      "ok": true
+    },
+    "manifold": {
+      "non_manifold_edges": 0,
+      "shells": 1,
+      "ok": true
+    },
+    "overhang": {
+      "max_deg": 0.0,
+      "over_limit_mm2": 0.0,
+      "bridge_mm2": 0.0,
+      "limit_deg": 45.0,
+      "ok": true
+    },
+    "bottom": {
+      "z": 23.0,
+      "bed_contact_mm2": 94.6,
+      "ok": true
+    },
+    "material": {
+      "solid_ml": 0.75,
+      "weight_g_if_100pct_PLA": 0.9
+    }
+  },
+  "onecolor": {
+    "wall": {
+      "min_wall_mm": 1.8713924169540406,
+      "p1_mm": 2.5664387226104735,
+      "faces_checked": 30096,
+      "thin_wall_faces": 0,
+      "thin_corner_faces": 18,
+      "thin_walls": [],
+      "thin_corners_examples": [
+        [
+          0.57,
+          [
+            -24.0,
+            -17.1,
+            0.5
+          ]
+        ],
+        [
+          0.57,
+          [
+            24.0,
+            -17.1,
+            0.5
+          ]
+        ],
+        [
+          0.72,
+          [
+            -5.7,
+            19.2,
+            0.5
+          ]
+        ],
+        [
+          0.72,
+          [
+            -5.7,
+            -37.2,
+            0.5
+          ]
+        ],
+        [
+          0.95,
+          [
+            -11.5,
+            -23.6,
+            31.0
+          ]
+        ],
+        [
+          1.0,
+          [
+            -11.5,
+            -23.5,
+            29.2
+          ]
+        ]
+      ],
+      "corner_min_mm": 0.5748375535011292,
+      "faces_below_min": 0,
+      "required": 1.5,
+      "ok": true
+    },
+    "manifold": {
+      "non_manifold_edges": 0,
+      "shells": 1,
+      "ok": true
+    },
+    "overhang": {
+      "max_deg": 41.98,
+      "over_limit_mm2": 0.0,
+      "bridge_mm2": 289.7,
+      "limit_deg": 45.0,
+      "ok": true
+    },
+    "bottom": {
+      "z": 0.0,
+      "bed_contact_mm2": 1968.1,
+      "ok": true
+    },
+    "material": {
+      "solid_ml": 37.76,
+      "weight_g_if_100pct_PLA": 46.8
+    }
+  },
+  "all_ok": true,
+  "files": [
+    {
+      "file": "buko_v2_green.stl",
+      "triangles": 29848,
+      "non_manifold_edges": 0,
+      "size_mm": [
+        50.0,
+        58.0,
+        41.0
+      ],
+      "bottom_z": 0.0,
+      "volume_ml": 36.95,
+      "ok": true
+    },
+    {
+      "file": "buko_v2_white.stl",
+      "triangles": 408,
+      "non_manifold_edges": 0,
+      "size_mm": [
+        15.0,
+        11.8,
+        12.0
+      ],
+      "bottom_z": 0.0,
+      "volume_ml": 0.75,
+      "ok": true
+    },
+    {
+      "file": "buko_v2_onecolor.stl",
+      "triangles": 30096,
+      "non_manifold_edges": 0,
+      "size_mm": [
+        50.0,
+        58.0,
+        41.0
+      ],
+      "bottom_z": 0.0,
+      "volume_ml": 37.76,
+      "ok": true
+    },
+    {
+      "file": "buko_v2_2color.3mf",
+      "parts": [
+        "green",
+        "white"
+      ],
+      "triangles": [
+        29848,
+        408
+      ],
+      "ok": true
+    }
+  ]
+}

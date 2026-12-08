@@ -1,0 +1,132 @@
+{
+  "A": {
+    "title": "武甲山 段々鉢",
+    "capacity_ml": 39.1,
+    "soil_max_ml": 13.0,
+    "soil_example": "φ33×15mm",
+    "capsule": {
+      "center": [
+        2.5,
+        0.0,
+        18.49056603773585
+      ],
+      "clearance_mm": 1.5571045539798978
+    },
+    "size_mm": [
+      54.6,
+      50.1,
+      42.0
+    ],
+    "pot": {
+      "overhang_area_mm2": 0.0,
+      "max_overhang_deg": 0.0007846216286442915,
+      "bridge_area_mm2": 284.1563720703125,
+      "wall_min_mm": 0.3422188937664032,
+      "wall_p1_mm": 2.0000000476837156,
+      "non_manifold_edges": 0,
+      "material_ml": 33.82935900430036
+    }
+  },
+  "B": {
+    "title": "寺坂棚田 鉢",
+    "capacity_ml": 35.3,
+    "soil_max_ml": 11.8,
+    "soil_example": "φ30×17mm",
+    "capsule": {
+      "center": [
+        0.0,
+        0.0,
+        18.49056603773585
+      ],
+      "clearance_mm": 3.7995653799855047
+    },
+    "size_mm": [
+      58.0,
+      58.0,
+      30.0
+    ],
+    "pot": {
+      "overhang_area_mm2": 0.0,
+      "max_overhang_deg": 14.034547375724925,
+      "bridge_area_mm2": 0.0,
+      "wall_min_mm": 1.1399778604507447,
+      "wall_p1_mm": 1.5602882373332978,
+      "non_manifold_edges": 0,
+      "material_ml": 22.235163490727455
+    },
+    "saucer": {
+      "overhang_area_mm2": 0.0,
+      "max_overhang_deg": -0.0,
+      "bridge_area_mm2": 0.0,
+      "wall_min_mm": 1.9997299194335938,
+      "wall_p1_mm": 1.9997302770614624,
+      "non_manifold_edges": 0,
+      "material_ml": 5.132446031128985
+    }
+  },
+  "C": {
+    "title": "あしがくぼ氷柱 鉢",
+    "capacity_ml": 59.0,
+    "soil_max_ml": 19.7,
+    "soil_example": "φ36×19mm",
+    "capsule": {
+      "center": [
+        0.0,
+        0.0,
+        21.270440251572328
+      ],
+      "clearance_mm": 2.911919948553459
+    },
+    "size_mm": [
+      56.3,
+      55.6,
+      38.0
+    ],
+    "pot": {
+      "overhang_area_mm2": 0.0,
+      "max_overhang_deg": 31.382384528405503,
+      "bridge_area_mm2": 0.0,
+      "wall_min_mm": 1.9980441808700562,
+      "wall_p1_mm": 2.0188782930374143,
+      "non_manifold_edges": 0,
+      "material_ml": 18.27133949562217
+    }
+  },
+  "D": {
+    "title": "ぶどう棚 鉢",
+    "capacity_ml": 39.2,
+    "soil_max_ml": 13.1,
+    "soil_example": "φ29×20mm",
+    "capsule": {
+      "center": [
+        0.0,
+        0.0,
+        17.68553459119497
+      ],
+      "clearance_mm": 3.0006200261333014
+    },
+    "size_mm": [
+      53.5,
+      53.5,
+      37.0
+    ],
+    "pot": {
+      "overhang_area_mm2": 0.0,
+      "max_overhang_deg": 44.26539556107994,
+      "bridge_area_mm2": 0.0,
+      "wall_min_mm": 0.15064949095249175,
+      "wall_p1_mm": 2.4999998092651365,
+      "non_manifold_edges": 0,
+      "material_ml": 19.011718282318917
+    },
+    "saucer": {
+      "overhang_area_mm2": 0.0,
+      "max_overhang_deg": -0.0,
+      "bridge_area_mm2": 0.0,
+      "wall_min_mm": 1.8191030502319336,
+      "wall_p1_mm": 1.8373998880386353,
+      "non_manifold_edges": 0,
+      "material_ml": 4.68078002777684
+    }
+  }
+}
