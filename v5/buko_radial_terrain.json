@@ -1,0 +1,75 @@
+{
+ "summit": [
+  1301.29,
+  35.95157304575273,
+  139.09777164459229
+ ],
+ "r_near": 450.0,
+ "r_far": 1400.0,
+ "gullies": [
+  {
+   "bearing_deg": 244.2,
+   "a0": 2.6922,
+   "sh": 0.2051,
+   "half_width_rad": 0.2182,
+   "prominence_m": 170.9,
+   "k": 1.0
+  },
+  {
+   "bearing_deg": 99.2,
+   "a0": 0.1614,
+   "sh": 0.1484,
+   "half_width_rad": 0.072,
+   "prominence_m": 78.1,
+   "k": 0.789
+  },
+  {
+   "bearing_deg": 208.5,
+   "a0": 2.0682,
+   "sh": -0.0349,
+   "half_width_rad": 0.1091,
+   "prominence_m": 56.3,
+   "k": 0.723
+  },
+  {
+   "bearing_deg": 24.0,
+   "a0": -1.1519,
+   "sh": 0.1047,
+   "half_width_rad": 0.0764,
+   "prominence_m": 50.9,
+   "k": 0.705
+  },
+  {
+   "bearing_deg": 48.2,
+   "a0": -0.7287,
+   "sh": 0.096,
+   "half_width_rad": 0.1178,
+   "prominence_m": 44.3,
+   "k": 0.681
+  },
+  {
+   "bearing_deg": 330.2,
+   "a0": -2.09,
+   "sh": 0.0262,
+   "half_width_rad": 0.288,
+   "prominence_m": 21.2,
+   "k": 0.579
+  },
+  {
+   "bearing_deg": 285.0,
+   "a0": -2.8798,
+   "sh": -0.0305,
+   "half_width_rad": 0.1134,
+   "prominence_m": 21.1,
+   "k": 0.578
+  },
+  {
+   "bearing_deg": 154.2,
+   "a0": 1.1214,
+   "sh": 0.0611,
+   "half_width_rad": 0.0829,
+   "prominence_m": 17.8,
+   "k": 0.56
+  }
+ ]
+}
