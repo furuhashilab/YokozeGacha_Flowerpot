@@ -1,0 +1,154 @@
+{
+  "size_mm": {
+    "x_east_west": 55.4,
+    "y_north_south": 51.6,
+    "z_height": 47.8
+  },
+  "capacity_ml": 33.0,
+  "soil": {
+    "expansion": 3.0,
+    "max_compressed_ml": 11.0,
+    "example_puck": "φ30mm × 高さ16mm 以下"
+  },
+  "capsule": {
+    "inner_d": 70.0,
+    "inner_h": 70.0,
+    "center": [
+      0.0,
+      3.0,
+      18.693716905097
+    ],
+    "clearance_mm": 1.2339867432215101,
+    "closest_point": [
+      -2.62,
+      19.84,
+      47.84
+    ],
+    "note": "裾込みの全頂点で判定",
+    "hem_grow_mm": 0.82,
+    "ok": true
+  },
+  "wall": {
+    "min_wall_mm": 1.50486319065094,
+    "p1_mm": 0.32415682882070546,
+    "faces_checked": 43504,
+    "thin_wall_faces": 0,
+    "thin_corner_faces": 1414,
+    "thin_walls": [],
+    "thin_corners_examples": [
+      [
+        0.15,
+        [
+          -16.4,
+          8.9,
+          33.8
+        ]
+      ],
+      [
+        0.15,
+        [
+          0.6,
+          -22.1,
+          13.1
+        ]
+      ],
+      [
+        0.15,
+        [
+          3.6,
+          -22.0,
+          10.9
+        ]
+      ],
+      [
+        0.16,
+        [
+          1.1,
+          -21.5,
+          15.5
+        ]
+      ],
+      [
+        0.16,
+        [
+          10.1,
+          14.1,
+          41.1
+        ]
+      ],
+      [
+        0.16,
+        [
+          -7.9,
+          -20.3,
+          15.5
+        ]
+      ]
+    ],
+    "corner_min_mm": 0.1528197705745697,
+    "faces_below_min": 0,
+    "required": 1.5,
+    "ok": true
+  },
+  "manifold": {
+    "non_manifold_edges": 0,
+    "shells": 1,
+    "ok": true
+  },
+  "overhang": {
+    "max_deg": 45.0,
+    "over_limit_mm2": 0.0,
+    "bridge_mm2": 288.9,
+    "limit_deg": 45.0,
+    "ok": true
+  },
+  "bottom": {
+    "z": 0.0,
+    "bed_contact_mm2": 1861.5,
+    "ok": true
+  },
+  "material": {
+    "solid_ml": 19.6,
+    "weight_g_if_100pct_PLA": 24.3
+  },
+  "blender": "4.3.2",
+  "design": {
+    "bench": 0.5,
+    "depth": 0.56,
+    "height": 3.5,
+    "foot": 0.38,
+    "power": 1.1,
+    "weight": 1,
+    "slant": 0.065,
+    "scale": 1,
+    "pixels": 480,
+    "samples": 4
+  },
+  "function": {
+    "drain": true,
+    "grooves": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "ok": true
+  },
+  "all_ok": true,
+  "stl_check": {
+    "triangles": 88158,
+    "non_manifold_edges": 0,
+    "size_mm": [
+      55.4,
+      51.6,
+      47.8
+    ],
+    "volume_ml": 19.6,
+    "ok": true
+  },
+  "3mf_check": {
+    "file": "gacha_pot_buko_v6.3mf",
+    "triangles": 88158,
+    "ok": true
+  }
+}
