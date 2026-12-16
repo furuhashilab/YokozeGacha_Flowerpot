@@ -22,6 +22,7 @@ v5 では正面を漢字にし、横・背面の尾根と谷を国土地理院 D
 | [`v6/`](v6/) | v5 ＋ 自作の行草風文字、強調した採掘段と山の肩。7つの試作と検査結果を収録 |
 | [`v6_try1/`〜`v6_try7/`](v6/HISTORY.md) | v6 を決めるまでの形状・文字の試作と比較 |
 | [`history/`](history/) | v1 より前の案と、各版を決めるまでの検討（比較画像とスクリプト） |
+| [`Finder_batch_layouts/`](Finder_batch_layouts/) | FlashForge Finder 向け v6 の4個配置（推奨）・5個配置（試験用）3MF |
 
 各バージョンのフォルダには、モデルを作る Blender スクリプト、STL・3MF・.blend、プレビュー画像、自動チェックの結果（`check_report.json`）が入っています。詳しくは各フォルダの README へ。
 
