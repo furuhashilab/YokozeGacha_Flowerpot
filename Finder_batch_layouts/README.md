@@ -20,3 +20,14 @@ The downloaded latest v6 3MF mesh measures 55.438 × 51.561 × 47.842 mm. Finder
 4. Preview the 3 mm drain-channel bridges and engraved lettering before exporting the Finder job file.
 
 These are layout files, not sliced printer files. They contain no tested Finder profile or G-code. Geometry/layout validation is not a physical print test.
+## GitHub上の配置プレビュー
+
+下図はv6メッシュのXY投影外形を、3MF内の配置位置に重ねた上面図です。造形物の最大投影形状を示すための図で、スライサーのツールパスやヘッドクリアランスの検証結果ではありません。
+
+### 4個配置（推奨）
+
+![Finder v6 4個配置プレビュー](previews/finder_v6_4up.png)
+
+### 5個配置（試験用）
+
+![Finder v6 5個配置プレビュー](previews/finder_v6_5up.png)

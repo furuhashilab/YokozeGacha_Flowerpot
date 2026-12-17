@@ -26,6 +26,16 @@ v5 では正面を漢字にし、横・背面の尾根と谷を国土地理院 D
 
 各バージョンのフォルダには、モデルを作る Blender スクリプト、STL・3MF・.blend、プレビュー画像、自動チェックの結果（`check_report.json`）が入っています。詳しくは各フォルダの README へ。
 
+## Finder向けバッチ配置プレビュー
+
+GitHubの画面上で、v6モデルをFinderの造形範囲に配置した様子を確認できます。4個版は推奨配置、5個版はすき間が狭い試験用です。画像はモデルのXY投影外形で、印刷前にFlashPrintでスライスを確認してください。
+
+| 4個配置（推奨） | 5個配置（試験用） |
+|---|---|
+| ![Finder v6 4個配置](Finder_batch_layouts/previews/finder_v6_4up.png) | ![Finder v6 5個配置](Finder_batch_layouts/previews/finder_v6_5up.png) |
+
+[配置済み3MFと手順](Finder_batch_layouts/)
+
 ## 主な寸法
 
 | | v1・v2 | v3・v4 | v5 | v6（最新） |
